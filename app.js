@@ -1,6 +1,6 @@
-import { avatar, pixelIcon } from './avatar.js?v=3';
-import { PARTS, NAME_MAX, LORE_MAX, CATCH_RADIUS as radius, randomAnswers, randomName, randomLore } from './game.js?v=3';
-import * as store from './store.js?v=3';
+import { avatar, pixelIcon } from './avatar.js?v=4';
+import { PARTS, NAME_MAX, LORE_MAX, CATCH_RADIUS as radius, randomAnswers, randomName, randomLore } from './game.js?v=4';
+import * as store from './store.js?v=4';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let state, map, me, pos, watch, manual = false, openWild = null, markers = [], timer;
@@ -51,14 +51,18 @@ function profile() {
 }
 function pins() {
   markers.forEach(m => m.remove());
-  markers = state.wild.map(c => L.marker([c.lat, c.lng], { title: c.name, alt: c.name, icon: L.divIcon({ className: `pin${dist(c) <= radius ? ' near' : ''}`, html: avatar(c.answers), iconSize: [54, 54] }) }).addTo(map).on('click', () => detail(c)));
+  // Nejdřív postavy na útěku, za nimi úlovky (starší úlovky místo uložené nemají).
+  markers = [...state.wild, ...state.caught.filter(c => Number.isFinite(c.lat))].map(c => {
+    const size = c.caught ? 40 : 54;
+    return L.marker([c.lat, c.lng], { title: c.name, alt: c.name, zIndexOffset: c.caught ? -1000 : 0, icon: L.divIcon({ className: `pin${c.caught ? ' caught' : dist(c) <= radius ? ' near' : ''}`, html: avatar(c.answers), iconSize: [size, size] }) }).addTo(map).on('click', () => detail(c));
+  });
 }
 function setPos(p) {
   const first = !pos; pos = p;
   if (!me) me = L.marker([p.lat, p.lng], { interactive: false, alt: 'Ty', icon: L.divIcon({ className: 'me', iconSize: [20, 20] }) }).addTo(map);
   me.setLatLng([p.lat, p.lng]);
   if (first) map.setView([p.lat, p.lng], 17);
-  markers.forEach((m, i) => m.getElement()?.classList.toggle('near', dist(state.wild[i]) <= radius));
+  state.wild.forEach((c, i) => markers[i]?.getElement()?.classList.toggle('near', dist(c) <= radius));
   $('center').hidden = false;
   // Otevřená karta se při chůzi průběžně aktualizuje.
   if (openWild && dialog.open) {
@@ -83,8 +87,9 @@ function startGps() {
 const distText = c => { const d = dist(c); return d <= radius ? 'Jsi dost blízko!' : pos ? `Vzdálenost ${Math.round(d)} m, chytit jde do ${radius} m.` : 'Nejdřív potřebuju tvou polohu.'; };
 function detail(c, fresh = false) {
   const d = dist(c);
-  show(`${avatar(c.answers)}<div>${fresh ? '<b>Právě ti utekl!</b>' : ''}<h2>${esc(c.name)}</h2><span class="rar" data-r="${c.rarity}">${c.rarity} · ${c.xp} XP</span></div><p><b>Schopnost:</b> ${esc(c.power)}</p><p>${esc(c.lore)}</p>${c.caught ? '' : `<p><b id="dist">${distText(c)}</b></p>`}<div class="row"><button id="close">Zavřít</button><button id="drop" class="danger">Pustit</button>${c.caught ? '' : `<button id="catch" class="primary" ${d <= radius ? '' : 'disabled'}>Chytit!</button>`}</div>`);
+  show(`${avatar(c.answers)}<div>${fresh ? '<b>Právě ti utekl!</b>' : ''}<h2>${esc(c.name)}</h2><span class="rar" data-r="${c.rarity}">${c.rarity} · ${c.xp} XP</span></div><p><b>Schopnost:</b> ${esc(c.power)}</p><p>${esc(c.lore)}</p>${c.caught ? '' : `<p><b id="dist">${distText(c)}</b></p>`}${Number.isFinite(c.lat) ? '<button id="where">Ukázat na mapě</button>' : ''}<div class="row"><button id="close">Zavřít</button><button id="drop" class="danger">Pustit</button>${c.caught ? '' : `<button id="catch" class="primary" ${d <= radius ? '' : 'disabled'}>Chytit!</button>`}</div>`);
   if (!c.caught) openWild = c;
+  on('#where', () => { dialog.close(); tab('map'); map.setView([c.lat, c.lng], 18); });
   on('#close', () => dialog.close());
   on('#drop', () => {
     show(`<h2>Pustit postavu?</h2><p>${esc(c.name)} zmizí navždy.</p><div class="row"><button id="no">Nechat</button><button id="yes" class="danger">Pustit</button></div>`);

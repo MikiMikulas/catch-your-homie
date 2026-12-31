@@ -54,3 +54,4 @@ nav{grid-template-columns:repeat(5,1fr);gap:6px;padding-inline:8px}nav span{font
 .stats b{display:block;font-size:22px;line-height:1.2}.stats span{font-size:12px}
 .rarities{display:flex;flex-wrap:wrap;gap:6px}.players,#players{display:grid;gap:8px}
 .player{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}.player b{overflow-wrap:anywhere;flex:1}.player>span{font-size:13px;font-weight:400}.player svg{width:44px;height:56px;flex:none}.player.on{background:#cfe3ff}
+.pin.caught svg{width:40px;height:40px;background:#bfe8c8}

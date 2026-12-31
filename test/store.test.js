@@ -12,7 +12,7 @@ test('profil, tvorba, chycení, oddělení hráčů, smazání', () => {
   store.enter('Anna'); assert.throws(() => store.create({}, answers)); assert.throws(() => store.create(here, { ...answers, hat: 'constructor' }));
   const { id, state } = store.create(here, answers), c = state.wild[0], d = distance(here, c);
   assert.ok(d > 79 && d < 221); assert.throws(() => store.capture(id, here), /daleko/);
-  const r = store.capture(id, c); assert.ok(r.newBadges.some(b => b.id === 'first')); assert.equal(r.state.caught[0].lat, undefined);
+  const r = store.capture(id, c); assert.ok(r.newBadges.some(b => b.id === 'first')); assert.equal(r.state.caught[0].lat, c.lat);
   store.enter('Bára'); assert.equal(store.state().caught.length, 0); assert.throws(() => store.capture(id, c));
   store.enter('anna'); assert.equal(store.state().caught.length, 1);
   for (let i = 0; i < 15; i++) store.create(here, answers); assert.throws(() => store.create(here, answers), /útěku/);

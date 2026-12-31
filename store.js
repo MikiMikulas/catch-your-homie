@@ -1,5 +1,5 @@
 // Celá hra běží v prohlížeči: profily, postavy i poloha zůstávají jen v tomhle zařízení.
-import * as game from './game.js?v=3';
+import * as game from './game.js?v=4';
 const KEY = 'catch-your-homie:v1', MAX_WILD = 15;
 const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d?.profiles) return d; } catch {} return { active: null, profiles: {} }; };
 const save = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { throw new Error('Prohlížeč nedovolil uložit hru. Nemáš zapnuté anonymní okno?'); } };
@@ -35,6 +35,6 @@ export function capture(id, here) {
   const m = game.distance(point(here), c);
   if (m > game.CATCH_RADIUS) throw new Error(`Jsi moc daleko, ještě ${Math.ceil(m - game.CATCH_RADIUS)} m.`);
   const before = new Set(view(p).badges.filter(b => b.earned).map(b => b.id));
-  c.caught = Date.now(); delete c.lat; delete c.lng; save(d);
+  c.caught = Date.now(); save(d); // místo zůstává, ať je úlovek vidět na mapě
   const s = view(p); return { state: s, newBadges: s.badges.filter(b => b.earned && !before.has(b.id)) };
 }
