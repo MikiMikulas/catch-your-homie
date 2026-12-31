@@ -55,3 +55,9 @@ nav{grid-template-columns:repeat(5,1fr);gap:6px;padding-inline:8px}nav span{font
 .rarities{display:flex;flex-wrap:wrap;gap:6px}.players,#players{display:grid;gap:8px}
 .player{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}.player b{overflow-wrap:anywhere;flex:1}.player>span{font-size:13px;font-weight:400}.player svg{width:44px;height:56px;flex:none}.player.on{background:#cfe3ff}
 .pin.caught svg{width:40px;height:40px;background:#bfe8c8}
+/* Lidé, album a questy */
+.unknown{border:3px dashed var(--ink);color:var(--muted)}.unknown svg{filter:brightness(0);opacity:.35}.old{margin-top:24px}
+.pin.mine svg{width:48px;height:48px;background:#8fc0ff}.pin.item .icon{background:var(--sun);border:3px solid var(--ink);width:48px;height:48px}
+.answers{display:grid;gap:8px}.answers button{text-align:left}.say{font-size:19px}.player span br{display:block}.player>span{text-align:right}
+.track{position:relative;height:44px;background:#fff;border:3px solid var(--ink);overflow:hidden}.track i{position:absolute;top:0;bottom:0}.zone{width:20%;background:#7fd08f}.mark{width:6px;margin-left:-3px;background:var(--ink)}
+#tap{padding:18px;font-size:20px;user-select:none;-webkit-user-select:none}

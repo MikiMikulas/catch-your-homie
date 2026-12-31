@@ -2,17 +2,17 @@
 <html lang="cs"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org; base-uri 'none'; form-action 'self'">
-<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="Vymysli si pixelovou postavu, nech ji utéct a dojdi si pro ni.">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="Najdi vymyšlené pixelové smolaře ve svém okolí, splň jejich quest a naplň album.">
 <title>Catch Your Homie</title>
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#1d2433">
 <link rel="apple-touch-icon" href="./icon-180.png"><meta name="apple-mobile-web-app-title" content="Homie">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚏</text></svg>">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin>
-<link rel="stylesheet" href="./style.css?v=4"></head>
+<link rel="stylesheet" href="./style.css?v=5"></head>
 <body>
 <section id="auth" hidden><form id="authForm">
   <div id="hero"></div><h1>Catch Your Homie</h1>
-  <p>Nudíš se na zastávce? Vymysli si postavu, nech ji utéct a dojdi si pro ni.</p>
+  <p>Po městě se toulají smolaři, kterým nevyšel velký sen. Najdi je, splň jejich quest a získej je do alba.</p>
   <h2>Nový hráč</h2>
   <label>Přezdívka<input id="name" autocomplete="nickname" autocapitalize="none" required minlength="3" maxlength="20"></label>
   <p id="authError" class="error" role="alert"></p>
@@ -25,12 +25,13 @@
   <div id="map"></div>
   <button id="center" aria-label="Najít mě na mapě" hidden>◎</button>
   <p id="gps" role="status"></p>
+  <section id="nearby" class="page" hidden></section>
   <section id="collection" class="page" hidden></section>
   <section id="badges" class="page" hidden></section>
   <section id="profile" class="page" hidden></section>
-  <nav><button data-tab="map" class="on"><i data-icon="🗺️"></i><span>Mapa</span></button><button id="create" class="primary">＋<span>Vymyslet</span></button><button data-tab="collection"><i data-icon="🎒"></i><span>Sbírka</span></button><button data-tab="badges"><i data-icon="🏅"></i><span>Odznaky</span></button><button data-tab="profile"><i data-icon="👤"></i><span>Profil</span></button></nav>
+  <nav><button data-tab="map" class="on"><i data-icon="🗺️"></i><span>Mapa</span></button><button data-tab="nearby"><i data-icon="👀"></i><span>Okolí</span></button><button data-tab="collection"><i data-icon="🎒"></i><span>Album</span></button><button data-tab="badges"><i data-icon="🏅"></i><span>Odznaky</span></button><button data-tab="profile"><i data-icon="👤"></i><span>Profil</span></button></nav>
 </main>
 <dialog id="dialog"></dialog><div id="toast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin></script>
-<script type="module" src="./app.js?v=4"></script>
+<script type="module" src="./app.js?v=5"></script>
 </body></html>

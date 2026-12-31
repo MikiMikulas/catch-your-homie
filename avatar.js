@@ -3,7 +3,17 @@ const W = 26, H = 33, INK = '#1d2433', WHITE = '#ffffff';
 const COLORS = { cervena: '#e4574f', modra: '#4a86e0', zelena: '#4faf6b', fialova: '#9566d6', zluta: '#f2bd2c', ruzova: '#ef8fb5', oranzova: '#ef8636', tyrkys: '#35b5b0', cerna: '#3d4660', bila: '#f3f4f7' };
 const SKIN = { kocour: '#f0a04b', robot: '#b9c6d3', duch: '#eef1ff', ufon: '#9ada7a', houba: '#f6e3c5', pes: '#c98f5a', zaba: '#6dbb5a', drak: '#3fa58a', kostlivec: '#f1eee2', carodej: '#f2c9a0', upir: '#d9dbe8', kaktus: '#5fae57' };
 const TINT = { ruzova: '#f4a3c0', modra: '#7fb2ee', fialova: '#b795e6', zlata: '#f6cf4a', seda: '#a9b0bd' };
-const skinOf = a => TINT[a.tint] || SKIN[a.species] || '#d5dae2';
+// Lidé: pleť a účes; vlasy se kreslí přes obličej, čepice přes vlasy.
+const HUMAN_SKIN = { s1: '#f6cfae', s2: '#e8b78c', s3: '#bd8257', s4: '#8a5a3c' };
+const HAIR_COLOR = { hneda: '#6f4527', cerna: '#39334a', blond: '#e9c35c', sediva: '#b4bac6', zrzava: '#c9602d' };
+const SHORT = [[7, 6, 10, 3], [7, 9, 1, 2], [16, 9, 1, 2]];
+const HAIR = {
+  kratke: SHORT, dlouhe: [[7, 6, 10, 3], [6, 8, 1, 10], [17, 8, 1, 10], [7, 9, 1, 4], [16, 9, 1, 4]], drdol: [...SHORT, [10, 3, 4, 3]],
+  ples: [[7, 10, 1, 3], [16, 10, 1, 3]], kudrny: [[6, 5, 12, 3], [5, 7, 2, 5], [17, 7, 2, 5], [7, 8, 10, 1]],
+  vousac: [...SHORT, [7, 13, 1, 3], [16, 13, 1, 3], [8, 15, 8, 2]], culik: [...SHORT, [17, 7, 2, 2], [18, 9, 2, 6]]
+};
+const human = a => [[7, 8, 10, 8, skinOf(a)], ...(HAIR[a.hair] || []).map(r => [...r, HAIR_COLOR[a.hairColor] || '#6f4527'])];
+const skinOf = a => HUMAN_SKIN[a.skin] || TINT[a.tint] || SKIN[a.species] || '#d5dae2';
 const shade = (hex, f = 0.75) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f)).toString(16).padStart(2, '0')).join('');
 // Každý obdélník: [x, y, šířka, výška, barva]; b je barva postavy, d její tmavší odstín
 const HEAD = {
@@ -93,7 +103,7 @@ function clothes(a) {
 export function avatar(a) {
   const g = Array.from({ length: H }, () => Array(W).fill(null));
   const draw = (parts, dy = 0) => { for (const [x, y, w, h, c] of parts || []) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (g[j + dy + 3]?.[i + 1] !== undefined) g[j + dy + 3][i + 1] = c; };
-  draw(clothes(a)); draw(HEAD[a.species]?.(skinOf(a), shade(skinOf(a))) || UNKNOWN);
+  draw(clothes(a)); draw(a.species === 'clovek' ? human(a) : HEAD[a.species]?.(skinOf(a), shade(skinOf(a))) || UNKNOWN);
   if (a.species) { draw(MOOD[a.mood] || EYES); draw(FACE[a.face]); }
   draw(HAT[a.hat], a.species === 'houba' ? -2 : 0); draw(ITEM[a.item]);
   const solid = (x, y) => g[y]?.[x] && g[y][x] !== INK;

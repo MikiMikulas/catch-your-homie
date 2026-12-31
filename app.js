@@ -1,6 +1,7 @@
-import { avatar, pixelIcon } from './avatar.js?v=4';
-import { PARTS, NAME_MAX, LORE_MAX, CATCH_RADIUS as radius, randomAnswers, randomName, randomLore } from './game.js?v=4';
-import * as store from './store.js?v=4';
+import { avatar, pixelIcon } from './avatar.js?v=5';
+import { PARTS, CATCH_RADIUS as radius, randomAnswers } from './game.js?v=5';
+import { CAST } from './cast.js?v=5';
+import * as store from './store.js?v=5';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let state, map, me, pos, watch, manual = false, openWild = null, markers = [], timer;
@@ -12,32 +13,36 @@ function toast(t) { (dialog.open ? dialog : document.body).append(toastEl); toas
 const act = fn => async e => { const b = e?.currentTarget; if (b?.disabled) return; if (b) b.disabled = true; try { await fn(e); } catch (x) { toast(x.message); } finally { if (b) b.disabled = false; } };
 function show(html) { openWild = null; dialog.innerHTML = `<div class="sheet">${html}</div>`; if (!dialog.open) dialog.showModal(); }
 const on = (sel, fn) => dialog.querySelector(sel)?.addEventListener('click', fn);
-const dist = c => pos && !c.caught ? map.distance([pos.lat, pos.lng], [c.lat, c.lng]) : Infinity;
+const dist = c => pos && !c.caught && Number.isFinite(c.lat) ? map.distance([pos.lat, pos.lng], [c.lat, c.lng]) : Infinity;
 
 function render() {
   $('who').textContent = state.user; $('level').textContent = `Úroveň ${state.level} · ${state.xp} XP`;
   const lo = 25 * (state.level - 1) ** 2, hi = 25 * state.level ** 2;
   $('xp').style.width = `${(state.xp - lo) / (hi - lo) * 100}%`;
-  $('collection').innerHTML = `<h2>Sbírka (${state.caught.length})</h2>` + (state.caught.length ? `<div class="grid">${state.caught.map(c => `<button class="card" data-id="${c.id}">${avatar(c.answers)}<b>${esc(c.name)}</b><span class="rar" data-r="${c.rarity}">${c.rarity}</span></button>`).join('')}</div>` : '<p>Zatím prázdno. Vymysli si postavu a dojdi si pro ni.</p>');
+  const have = new Map(); state.caught.forEach(c => c.pid && have.set(c.pid, [...(have.get(c.pid) || []), c]));
+  const old = state.caught.filter(c => !c.pid);
+  const card = (c, n = 1) => `<button class="card" data-id="${c.id}">${avatar(c.answers)}<b>${esc(c.name)}</b><span class="rar" data-r="${c.rarity}">${c.rarity}${n > 1 ? ` ×${n}` : ''}</span></button>`;
+  $('collection').innerHTML = `<h2>Album (${state.album}/${CAST.length})</h2><div class="grid">${CAST.map(p => have.has(p.pid) ? card(have.get(p.pid)[0], have.get(p.pid).length) : `<div class="card unknown">${avatar(p.answers)}<b>???</b><span class="rar" data-r="${p.rarity}">${p.rarity}</span></div>`).join('')}</div>${old.length ? `<h2 class="old">Starší úlovky (${old.length})</h2><div class="grid">${old.map(c => card(c)).join('')}</div>` : ''}`;
   $('collection').querySelectorAll('[data-id]').forEach(b => b.onclick = () => detail(state.caught.find(c => c.id == b.dataset.id)));
   $('badges').innerHTML = `<h2>Odznaky (${state.badges.filter(b => b.earned).length}/${state.badges.length})</h2><div class="grid">${state.badges.map(b => `<div class="badge ${b.earned ? '' : 'locked'}"><i>${pixelIcon(b.icon)}</i><b>${b.name}</b><small>${b.earned ? 'Získáno' : b.desc}</small></div>`).join('')}</div>`;
-  profile();
+  profile(); nearby();
   pins();
 }
 const RARITY = ['běžný', 'vzácný', 'epický', 'legendární'];
 const playerList = () => store.players().map(p => `<button type="button" class="player" data-player="${esc(p.name)}"><b>${esc(p.name)}</b><span>Úroveň ${p.level} · ${p.caught} chyceno</span></button>`).join('');
 function profile() {
   const { caught, wild, badges } = state, best = [...caught].sort((a, b) => b.xp - a.xp)[0];
-  const next = 25 * state.level ** 2 - state.xp, species = PARTS.find(p => p.id === 'species').o;
-  const stats = [[state.level, 'Úroveň'], [state.xp, 'XP celkem'], [caught.length, 'Chyceno'], [wild.length, 'Na útěku'], [`${badges.filter(b => b.earned).length}/${badges.length}`, 'Odznaky'], [`${new Set(caught.map(c => c.answers.species)).size}/${Object.keys(species).length}`, 'Druhy']];
+  const next = 25 * state.level ** 2 - state.xp;
+  const stats = [[state.level, 'Úroveň'], [state.xp, 'XP celkem'], [caught.length, 'Chyceno'], [wild.length, 'V okolí'], [`${badges.filter(b => b.earned).length}/${badges.length}`, 'Odznaky'], [`${state.album}/${CAST.length}`, 'Album']];
   const others = store.players().length > 1;
-  $('profile').innerHTML = `<h2>${esc(state.user)}</h2><p>${state.created ? `Hraje od ${new Date(state.created).toLocaleDateString('cs-CZ')}. ` : ''}Do další úrovně chybí ${next} XP.</p>
+  $('profile').innerHTML = `<h2>${esc(state.user)}</h2><button class="player" id="editMe">${state.avatar ? avatar(state.avatar) : ''}<b>${state.avatar ? 'Upravit moji postavu' : 'Vytvořit moji postavu'}</b></button><p>${state.created ? `Hraje od ${new Date(state.created).toLocaleDateString('cs-CZ')}. ` : ''}Do další úrovně chybí ${next} XP.</p>
     <div class="stats">${stats.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
     <h3>Úlovky podle vzácnosti</h3><div class="rarities">${RARITY.map(r => `<span class="rar" data-r="${r}">${r}: ${caught.filter(c => c.rarity === r).length}</span>`).join('')}</div>
-    <h3>Nejcennější úlovek</h3>${best ? `<button class="player" id="best">${avatar(best.answers)}<b>${esc(best.name)}</b><span class="rar" data-r="${best.rarity}">${best.rarity}</span></button>` : '<p>Zatím žádný. Vymysli si postavu a dojdi si pro ni.</p>'}
+    <h3>Nejcennější úlovek</h3>${best ? `<button class="player" id="best">${avatar(best.answers)}<b>${esc(best.name)}</b><span class="rar" data-r="${best.rarity}">${best.rarity}</span></button>` : '<p>Zatím žádný. Dojdi za někým z okolí a splň jeho quest.</p>'}
     <h3>Hráči v tomhle zařízení</h3><div class="players">${playerList()}</div>${others ? '<small>Klepnutím hráče přepneš.</small>' : ''}
     <div class="account"><button id="logout">Nový hráč</button><button id="wipe" class="danger">Smazat hráče</button></div>
     <small>Hráč i sbírka se ukládají jen v tomhle zařízení.</small>`;
+  $('editMe').onclick = editor;
   if (best) $('best').onclick = () => detail(best);
   $('profile').querySelectorAll('[data-player]').forEach(b => {
     if (b.dataset.player === state.user) { b.classList.add('on'); b.setAttribute('aria-current', 'true'); }
@@ -49,26 +54,41 @@ function profile() {
     on('#no', () => dialog.close()); on('#yes', act(async () => { store.wipe(); location.reload(); }));
   };
 }
+const meIcon = () => state.avatar ? L.divIcon({ className: 'pin mine', html: avatar(state.avatar), iconSize: [48, 48] }) : L.divIcon({ className: 'me', iconSize: [20, 20] });
 function pins() {
   markers.forEach(m => m.remove());
-  // Nejdřív postavy na útěku, za nimi úlovky (starší úlovky místo uložené nemají).
-  markers = [...state.wild, ...state.caught.filter(c => Number.isFinite(c.lat))].map(c => {
-    const size = c.caught ? 40 : 54;
-    return L.marker([c.lat, c.lng], { title: c.name, alt: c.name, zIndexOffset: c.caught ? -1000 : 0, icon: L.divIcon({ className: `pin${c.caught ? ' caught' : dist(c) <= radius ? ' near' : ''}`, html: avatar(c.answers), iconSize: [size, size] }) }).addTo(map).on('click', () => detail(c));
-  });
+  const add = (p, size, cls, html, title, click, z = 0) => L.marker([p.lat, p.lng], { title, alt: title, zIndexOffset: z, icon: L.divIcon({ className: `pin ${cls}`, html, iconSize: [size, size] }) }).addTo(map).on('click', click);
+  // Lidé v okolí jsou první, setPos podle toho mění jejich zvýraznění.
+  markers = [...state.wild.map(c => add(c, 54, dist(c) <= radius ? 'near' : '', avatar(c.answers), c.name, () => detail(state.wild.find(x => x.id === c.id) || c))),
+    ...state.wild.filter(c => c.item && !c.item.got).map(c => add(c.item, 48, 'item', pixelIcon('📦'), c.fetch, () => { show(`<h2>${esc(c.fetch)}</h2><p>Chce to ${esc(c.name)}. Dojdi sem a věc se sebere sama.</p><button id="ok" class="primary">Jdu na to</button>`); on('#ok', () => dialog.close()); }, 500)),
+    ...state.caught.filter(c => Number.isFinite(c.lat)).map(c => add(c, 40, 'caught', avatar(c.answers), c.name, () => detail(c), -1000))];
+  me?.setIcon(meIcon());
+}
+function nearby() {
+  const list = [...state.wild].sort((a, b) => dist(a) - dist(b));
+  $('nearby').innerHTML = `<h2>V okolí</h2>${pos ? `<div class="players">${list.map(c => `<button class="player" data-id="${c.id}">${avatar(c.answers)}<b>${esc(c.name)}</b><span>${Math.round(dist(c))} m<br>${c.rarity}</span></button>`).join('')}</div><small>Lidé se po půl hodině až hodině střídají. V noci je větší šance na legendární.</small>` : '<p>Nejdřív potřebuju tvou polohu. Povol GPS nebo klepni do mapy.</p>'}`;
+  $('nearby').querySelectorAll('[data-id]').forEach(b => b.onclick = () => detail(state.wild.find(c => c.id == b.dataset.id)));
+}
+function refreshOpen() {
+  if (!openWild || !dialog.open) return;
+  dialog.querySelector('#dist').textContent = distText(openWild);
+  dialog.querySelector('#quest').disabled = !ready(openWild);
 }
 function setPos(p) {
   const first = !pos; pos = p;
-  if (!me) me = L.marker([p.lat, p.lng], { interactive: false, alt: 'Ty', icon: L.divIcon({ className: 'me', iconSize: [20, 20] }) }).addTo(map);
+  if (!me) me = L.marker([p.lat, p.lng], { interactive: false, alt: 'Ty', zIndexOffset: 1000, icon: meIcon() }).addTo(map);
   me.setLatLng([p.lat, p.lng]);
   if (first) map.setView([p.lat, p.lng], 17);
-  state.wild.forEach((c, i) => markers[i]?.getElement()?.classList.toggle('near', dist(c) <= radius));
   $('center').hidden = false;
-  // Otevřená karta se při chůzi průběžně aktualizuje.
-  if (openWild && dialog.open) {
-    dialog.querySelector('#dist').textContent = distText(openWild);
-    const b = dialog.querySelector('#catch'); if (!b.dataset.busy) b.disabled = dist(openWild) > radius;
-  }
+  try {
+    const found = store.pickup(p); if (found) { state = found.state; found.got.forEach(c => toast(`Máš ${c.fetch}! Vrať se, čeká ${c.name}.`)); }
+    const fresh = store.spawn(p); if (fresh) state = fresh;
+    if (first || found || fresh) render();
+  } catch (x) { toast(x.message); }
+  state.wild.forEach((c, i) => markers[i]?.getElement()?.classList.toggle('near', dist(c) <= radius));
+  if (!$('nearby').hidden) nearby();
+  if (openWild) openWild = state.wild.find(c => c.id === openWild.id) || openWild;
+  refreshOpen();
 }
 function startGps() {
   const fallback = e => {
@@ -84,30 +104,79 @@ function startGps() {
     if (jump) map.setView([pos.lat, pos.lng], 17);
   }, fallback, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
 }
-const distText = c => { const d = dist(c); return d <= radius ? 'Jsi dost blízko!' : pos ? `Vzdálenost ${Math.round(d)} m, chytit jde do ${radius} m.` : 'Nejdřív potřebuju tvou polohu.'; };
-function detail(c, fresh = false) {
+const LABEL = { kviz: 'Kvíz', talk: 'Rozhovor', fetch: 'Přines', tap: 'Postřeh' };
+const cooling = c => Math.ceil(((c.cool || 0) - Date.now()) / 1000);
+const waiting = c => store.questOf(c) === 'fetch' && c.item && !c.item.got;
+const ready = c => dist(c) <= radius && cooling(c) <= 0 && !waiting(c);
+const distText = c => {
   const d = dist(c);
-  show(`${avatar(c.answers)}<div>${fresh ? '<b>Právě ti utekl!</b>' : ''}<h2>${esc(c.name)}</h2><span class="rar" data-r="${c.rarity}">${c.rarity} · ${c.xp} XP</span></div><p><b>Schopnost:</b> ${esc(c.power)}</p><p>${esc(c.lore)}</p>${c.caught ? '' : `<p><b id="dist">${distText(c)}</b></p>`}${Number.isFinite(c.lat) ? '<button id="where">Ukázat na mapě</button>' : ''}<div class="row"><button id="close">Zavřít</button><button id="drop" class="danger">Pustit</button>${c.caught ? '' : `<button id="catch" class="primary" ${d <= radius ? '' : 'disabled'}>Chytit!</button>`}</div>`);
-  if (!c.caught) openWild = c;
-  on('#where', () => { dialog.close(); tab('map'); map.setView([c.lat, c.lng], 18); });
+  if (waiting(c)) return `Nejdřív dojdi na mapě pro ${c.fetch}.`;
+  if (!pos) return 'Nejdřív potřebuju tvou polohu.';
+  if (d > radius) return `Vzdálenost ${Math.round(d)} m, quest začne do ${radius} m.`;
+  return cooling(c) > 0 ? `Zkus to znovu za ${cooling(c)} s.` : 'Jsi dost blízko!';
+};
+function detail(c) {
+  const wild = !c.caught, q = wild && store.questOf(c), n = c.steps?.length || 1;
+  show(`${avatar(c.answers)}<div><h2>${esc(c.name)}</h2><span class="rar" data-r="${c.rarity}">${c.rarity} · ${c.xp} XP</span></div><p>${esc(c.lore)}</p>${wild ? `<p><b>Quest${n > 1 ? ` ${c.step + 1}/${n}` : ''}:</b> ${LABEL[q]}${q === 'fetch' ? ` ${esc(c.fetch)}` : ''}</p><p><b id="dist">${distText(c)}</b></p>` : ''}${Number.isFinite(c.lat) ? '<button id="where">Ukázat na mapě</button>' : ''}<div class="row"><button id="close">Zavřít</button>${wild ? `<button id="quest" class="primary" ${ready(c) ? '' : 'disabled'}>${q === 'fetch' && c.item?.got ? 'Odevzdat' : 'Splnit quest'}</button>` : '<button id="drop" class="danger">Pustit</button>'}</div>`);
+  if (wild) openWild = c;
+  on('#where', () => { const p = wild && waiting(c) ? c.item : c; dialog.close(); tab('map'); map.setView([p.lat, p.lng], 18); });
   on('#close', () => dialog.close());
   on('#drop', () => {
-    show(`<h2>Pustit postavu?</h2><p>${esc(c.name)} zmizí navždy.</p><div class="row"><button id="no">Nechat</button><button id="yes" class="danger">Pustit</button></div>`);
-    on('#no', () => detail(c)); on('#yes', act(async () => { state = store.drop(c.id); dialog.close(); render(); }));
+    show(`<h2>Pustit úlovek?</h2><p>${esc(c.name)} zmizí ze sbírky i s XP.</p><div class="row"><button id="no">Nechat</button><button id="yes" class="danger">Pustit</button></div>`);
+    on('#no', () => detail(c)); on('#yes', act(() => { state = store.drop(c.id); dialog.close(); render(); }));
   });
-  on('#catch', act(async e => {
-    e.currentTarget.dataset.busy = '1';
-    const r = store.capture(c.id, pos); state = r.state; render();
-    show(`${avatar(c.answers)}<h2>Chyceno! +${c.xp} XP</h2><p>${esc(c.name)} je ve tvé sbírce.</p>${r.newBadges.map(b => `<div class="badge"><i>${pixelIcon(b.icon)}</i><b>Nový odznak: ${b.name}</b></div>`).join('')}<button id="ok" class="primary">Paráda</button>`);
-    on('#ok', () => dialog.close());
+  on('#quest', act(() => quest(c.id)));
+}
+function quest(id) {
+  state = store.begin(id, pos); render();
+  const c = state.wild.find(x => x.id === id), type = store.questOf(c);
+  if (type === 'kviz') return choose(c, c.quiz.q, c.quiz.options);
+  if (type === 'talk') return choose(c, c.talk.say, c.talk.options);
+  if (type === 'tap') return tapGame(c);
+  if (c.item.got) return win(c);
+  show(`${avatar(c.answers)}<h2>Přines ${esc(c.fetch)}</h2><p>Čeká na to ${esc(c.name)}. Leží to kousek odtud a místo je na mapě označené krabicí. Dojdi tam, věc se sebere sama, a vrať se.</p><button id="ok" class="primary">Ukázat na mapě</button>`);
+  on('#ok', () => { dialog.close(); tab('map'); map.setView([c.item.lat, c.item.lng], 18); });
+}
+// První možnost je správná, na obrazovce se pořadí zamíchá.
+function choose(c, question, options) {
+  const order = options.map((t, i) => ({ t, i, r: Math.random() })).sort((a, b) => a.r - b.r);
+  show(`${avatar(c.answers)}<h2 class="say">${esc(question)}</h2><div class="answers">${order.map(o => `<button data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div>`);
+  dialog.querySelectorAll('[data-i]').forEach(b => b.onclick = act(() => b.dataset.i === '0' ? win(c) : lose(c, 'Tohle nebylo ono.')));
+}
+function tapGame(c) {
+  let hits = 0, misses = 0, zone, start = performance.now();
+  show(`${avatar(c.answers)}<h2>${esc(c.tap)}</h2><p>Klepni, když je značka v zeleném. Potřebuješ 3 zásahy, 3× minout znamená konec.</p><div class="track"><i class="zone"></i><i class="mark"></i></div><p id="score" role="status"></p><button id="tap" class="primary">Teď!</button>`);
+  const track = dialog.querySelector('.track'), mark = track.querySelector('.mark'), area = track.querySelector('.zone');
+  const at = t => { const x = (t - start) / (1500 - hits * 250) % 2; return (x < 1 ? x : 2 - x) * 100; };
+  const next = () => { zone = 10 + Math.random() * 60; area.style.left = `${zone}%`; dialog.querySelector('#score').textContent = `Zásahy ${hits}/3 · Minuto ${misses}/3`; };
+  const frame = () => { if (!track.isConnected || !dialog.open) return; mark.style.left = `${at(performance.now())}%`; requestAnimationFrame(frame); };
+  next(); frame();
+  on('#tap', act(() => {
+    const x = at(performance.now());
+    if (x >= zone - 2 && x <= zone + 22) hits++; else misses++;
+    if (hits === 3) return win(c);
+    if (misses === 3) return lose(c, 'Těsně vedle.');
+    start = performance.now(); next();
   }));
 }
-function create() {
-  if (!pos) return toast('Nejdřív potřebuju tvou polohu. Povol GPS nebo klepni do mapy.');
-  let a = randomAnswers(), part = PARTS[0];
-  const text = { name: randomName(), lore: '', ownLore: false };
-  const library = () => {
-    show(`<div id="preview"></div><div class="tabs" role="tablist">${PARTS.map(p => `<button role="tab" data-part="${p.id}">${p.name}</button>`).join('')}</div><div class="parts"></div><div class="row"><button id="cancel">Zrušit</button><button id="random">Náhodně</button><button id="next" class="primary">Dál</button></div>`);
+function lose(c, why) {
+  state = store.fail(c.id); render();
+  show(`${avatar(c.answers)}<h2>Nevyšlo to</h2><p>${why} ${esc(c.name)} ti dá další šanci za minutu. Mezitím si zkus znovu přečíst lore.</p><button id="ok" class="primary">Zkusím to znovu</button>`);
+  on('#ok', () => detail(state.wild.find(x => x.id === c.id) || c));
+}
+function win(c) {
+  const r = store.pass(c.id, pos); state = r.state; render();
+  if (!r.done) {
+    const now = state.wild.find(x => x.id === c.id);
+    show(`${avatar(c.answers)}<h2>Splněno ${now.step}/${c.steps.length}</h2><p>${esc(c.name)} má ještě jedno přání: ${LABEL[store.questOf(now)]}.</p><button id="ok" class="primary">Pokračovat</button>`);
+    return on('#ok', act(() => quest(c.id)));
+  }
+  show(`${avatar(c.answers)}<h2>Chyceno! +${c.xp} XP</h2><p>${esc(c.name)} je ve tvém albu.</p>${r.newBadges.map(b => `<div class="badge"><i>${pixelIcon(b.icon)}</i><b>Nový odznak: ${b.name}</b></div>`).join('')}<button id="ok" class="primary">Paráda</button>`);
+  on('#ok', () => dialog.close());
+}
+function editor() {
+  let a = state.avatar || randomAnswers(), part = PARTS[0];
+    show(`<div id="preview"></div><div class="tabs" role="tablist">${PARTS.map(p => `<button role="tab" data-part="${p.id}">${p.name}</button>`).join('')}</div><div class="parts"></div><div class="row"><button id="cancel">Zrušit</button><button id="random">Náhodně</button><button id="next" class="primary">Uložit</button></div>`);
     dialog.scrollTop = 0;
     const draw = () => {
       dialog.querySelector('#preview').innerHTML = avatar(a);
@@ -118,33 +187,11 @@ function create() {
       box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { a = { ...a, [part.id]: b.dataset.k }; draw(); box.querySelector('.on')?.focus({ preventScroll: true }); });
     };
     dialog.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { part = PARTS.find(p => p.id === b.dataset.part); dialog.querySelector('.parts').scrollTop = 0; draw(); b.scrollIntoView({ inline: 'center', block: 'nearest' }); });
-    on('#cancel', () => dialog.close()); on('#random', () => { a = randomAnswers(); draw(); }); on('#next', story);
+    on('#cancel', () => dialog.close()); on('#random', () => { a = randomAnswers(); draw(); }); on('#next', act(() => { state = store.setAvatar(a); dialog.close(); render(); }));
     draw();
-  };
-  const story = () => {
-    if (!text.ownLore) text.lore = randomLore(a);
-    show(`<div id="preview">${avatar(a)}</div><label>Jméno<input id="cName" maxlength="${NAME_MAX}" autocomplete="off"></label><label>Lore<textarea id="cLore" rows="6" maxlength="${LORE_MAX}" placeholder="Odkud se vzal? Co umí? Čeho se bojí?"></textarea></label><small><span id="count"></span> · Přepiš si ho, jak chceš. Jen si vymýšlej, o skutečných lidech nepiš.</small><div class="row"><button id="back">Zpět</button><button id="dice">Vylosovat</button><button id="go" class="primary">Vypustit!</button></div>`);
-    dialog.scrollTop = 0;
-    const name = dialog.querySelector('#cName'), lore = dialog.querySelector('#cLore');
-    const fill = () => { name.value = text.name; lore.value = text.lore; count(); };
-    const count = () => dialog.querySelector('#count').textContent = `${lore.value.length}/${LORE_MAX}`;
-    name.oninput = () => text.name = name.value;
-    lore.oninput = () => { text.lore = lore.value; text.ownLore = !!lore.value.trim(); count(); };
-    fill();
-    on('#back', library);
-    on('#dice', () => { Object.assign(text, { name: randomName(), lore: randomLore(a), ownLore: false }); fill(); });
-    on('#go', act(() => {
-      const r = store.create(pos, a, text);
-      state = r.state; tab('map'); render();
-      const c = state.wild.find(x => x.id === r.id);
-      map.fitBounds([[pos.lat, pos.lng], [c.lat, c.lng]], { padding: [70, 70], maxZoom: 17 });
-      detail(c, true);
-    }));
-  };
-  library();
 }
 function tab(t) {
-  for (const p of ['collection', 'badges', 'profile']) $(p).hidden = p !== t;
+  for (const p of ['collection', 'badges', 'profile', 'nearby']) $(p).hidden = p !== t;
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
 }
 function enter() {
@@ -154,11 +201,13 @@ function enter() {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, tileSize: 512, zoomOffset: -1, attribution: '© OpenStreetMap' }).addTo(map);
   map.on('click', e => { if (manual) { const p = e.latlng.wrap(); setPos({ lat: p.lat, lng: p.lng }); $('gps').textContent = 'Poloha nastavená ručně. Klepnutím se posuneš.'; } });
   render(); startGps();
+  setInterval(refreshOpen, 1000);
+  setInterval(() => pos && setPos(pos), 60000); // střídání lidí, i když hráč stojí
+  if (!state.avatar) toast('Tip: v Profilu si vytvoříš vlastní postavu.');
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
 document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = pixelIcon(e.dataset.icon));
 $('center').onclick = () => map.setView([pos.lat, pos.lng], 17);
-$('create').onclick = create;
 $('authForm').onsubmit = e => {
   e.preventDefault(); $('authError').textContent = '';
   try { state = store.enter($('name').value.trim()); } catch (x) { $('authError').textContent = x.message; return; }
@@ -166,10 +215,6 @@ $('authForm').onsubmit = e => {
 };
 if (store.players().length) $('players').innerHTML = `<h2>Pokračovat jako</h2>${playerList()}`;
 $('players').querySelectorAll('[data-player]').forEach(b => b.onclick = () => { state = store.enter(b.dataset.player); enter(); });
-$('hero').innerHTML = [
-  { species: 'kocour', hat: 'cylindr', outfit: 'oblek', color: 'modra', item: 'ryba', mood: 'drsne' },
-  { species: 'houba', hat: 'nic', outfit: 'svetr', color: 'zelena', item: 'kafe', mood: 'vesele' },
-  { species: 'robot', hat: 'koruna', outfit: 'plast', color: 'fialova', item: 'rohlik', mood: 'vydesene' }
-].map(avatar).join('');
+$('hero').innerHTML = [0, 4, 37].map(i => avatar(CAST[i].answers)).join('');
 state = store.state();
 if (state) enter(); else $('auth').hidden = false;
