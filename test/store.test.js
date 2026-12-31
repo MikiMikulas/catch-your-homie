@@ -62,3 +62,13 @@ test('hráčské postavy nahradí smolaře od deseti', async () => {
   assert.equal(store.merge(up, rows, { name: 'Dan', avatar: null }).caught[0].name, c.name); assert.equal(store.merge(up, rows).caught.length, 1); assert.equal(store.merge([], []).caught.length, 0);
 });
 test('díly pro vlastní postavu se nakreslí', () => { for (let i = 0; i < 300; i++) assert.doesNotMatch(avatar(randomAnswers()), /undefined|NaN/); });
+test('oslovená postava počká, i když hráč odejde', () => {
+  store.enter('Chodec'); const now = Date.now(), away = { lat: here.lat + 0.02, lng: here.lng };
+  const [a, b] = store.spawn(here, now).wild;
+  assert.equal(store.meet(a.id, away, now), null); assert.throws(() => store.begin(a.id, away, now), /daleko/);
+  assert.ok(store.meet(a.id, a, now).wild.find(c => c.id === a.id).met);
+  const s = store.spawn(away, now); assert.ok(s.wild.some(c => c.id === a.id)); assert.ok(!s.wild.some(c => c.id === b.id)); assert.equal(s.wild.length, 9);
+  store.begin(a.id, away, now); let r; do r = store.pass(a.id, away, now); while (!r.done);
+  assert.equal(r.state.caught.length, 1);
+  const c = r.state.wild[0]; store.meet(c.id, c, now); assert.ok(!store.spawn(away, now + 3 * 3600e3).wild.some(x => x.id === c.id));
+});

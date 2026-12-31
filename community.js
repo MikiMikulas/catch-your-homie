@@ -1,6 +1,6 @@
 // Postavy od hráčů: jméno i lore se skládají z připravených dílů, v databázi jsou jen jejich čísla.
 // Nové věty přidávej jen na konec seznamů, jinak se změní už vytvořené postavy.
-import { GIFTS, validAnswers } from './game.js?v=7';
+import { GIFTS, validAnswers } from './game.js?v=8';
 export const FIRST = ['Bohouš', 'Květa', 'Arnošt', 'Zdena', 'Ctibor', 'Růžena', 'Oskar', 'Libuše', 'Mojmír', 'Drahomíra', 'Kvido', 'Blanka', 'Servác', 'Ludmila', 'Hubert', 'Vlasta', 'Metoděj', 'Jiřina', 'Alfons', 'Otylie', 'Radovan', 'Zora', 'Hynek', 'Bedřiška'];
 export const NICK = ['z Konečné', 'od Vedle', 'Skoro Slavně', 'Nula Bodů', 'Bez Návodu', 'Na Druhý Pokus', 'Plán B', 'z Mezipatra', 'Málem', 'Zítra Určitě', 'Čtvrté Místo', 'Těsně Vedle', 'Obráceně', 'Na Půl Plynu', 'Pozdní Příchod', 'Bez Záruky'];
 // [věta o velkém snu, krátká odpověď do kvízu]

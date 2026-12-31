@@ -1,7 +1,7 @@
 // Celá hra běží v prohlížeči: profily, sbírka i poloha zůstávají jen v tomhle zařízení.
-import * as game from './game.js?v=7';
-import { CAST, byId } from './cast.js?v=7';
-import { toPerson } from './community.js?v=7';
+import * as game from './game.js?v=8';
+import { CAST, byId } from './cast.js?v=8';
+import { toPerson } from './community.js?v=8';
 const POOL = 'catch-your-homie:pool', ENOUGH = 10; // od tolika hráčských postav se smolaři přestanou objevovat
 const KEY = 'catch-your-homie:v1', COUNT = 8, NEAR = 300, FAR = 700, LIFE = 30 * 60000, COOLDOWN = 60000;
 const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d?.profiles) return d; } catch {} return { active: null, profiles: {} }; };
@@ -40,10 +40,11 @@ export function setAvatar(a) {
 // Doplní lidi kolem hráče. Vrátí nový stav, nebo null, když se nic nezměnilo.
 export function spawn(here, now = Date.now()) {
   const d = load(), p = current(d); here = point(here);
-  const old = p.spawns || [], keep = old.filter(c => person(c) && (c.row || c.step || pool.total < ENOUGH) && c.until > now && game.distance(here, c) < FAR);
+  const old = p.spawns || [], keep = old.filter(c => person(c) && (c.row || c.step || c.met || pool.total < ENOUGH) && c.until > now && (c.met || game.distance(here, c) < FAR));
+  const near = keep.filter(c => game.distance(here, c) < FAR).length;
   const add = [], others = pool.rows.filter(r => !pool.own.includes(r.id)), rowOf = new Map(others.map(r => ['u:' + r.id, r]));
   const people = [...(pool.total < ENOUGH ? CAST : []), ...others.map(toPerson)];
-  while (keep.length + add.length < COUNT) {
+  while (near + add.length < COUNT) {
     const out = new Set([...keep, ...add].map(c => c.pid)), have = new Set(p.characters.filter(c => c.caught).map(c => c.pid));
     const free = people.filter(x => !out.has(x.pid)); if (!free.length) break;
     const fresh = free.filter(x => !have.has(x.pid));
@@ -56,15 +57,21 @@ export function spawn(here, now = Date.now()) {
 function target(p, id, here, now) {
   const c = p.spawns?.find(x => x.id === id);
   if (!c) throw new Error('Tenhle člověk už odešel.');
-  const m = game.distance(point(here), c);
+  const m = c.met ? 0 : game.distance(point(here), c);
   if (m > game.CATCH_RADIUS) throw new Error(`Jsi moc daleko, ještě ${Math.ceil(m - game.CATCH_RADIUS)} m.`);
   if (c.cool > now) throw new Error(`Zkus to znovu za ${Math.ceil((c.cool - now) / 1000)} s.`);
   return c;
 }
 export const questOf = c => person(c).steps[c.step];
+// Oslovení v dosahu: quest pak jde dokončit odkudkoli, dokud postava neodejde.
+export function meet(id, here, now = Date.now()) {
+  const d = load(), p = current(d), c = p.spawns?.find(x => x.id === id);
+  if (!c || c.met || game.distance(point(here), c) > game.CATCH_RADIUS) return null;
+  c.met = true; c.until = Math.max(c.until, now + LIFE); save(d); return view(p);
+}
 export function begin(id, here, now = Date.now()) {
   const d = load(), p = current(d), c = target(p, id, here, now);
-  c.until = Math.max(c.until, now + LIFE);
+  c.met = true; c.until = Math.max(c.until, now + LIFE);
   save(d); return view(p);
 }
 export function fail(id, now = Date.now()) {

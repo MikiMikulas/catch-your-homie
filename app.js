@@ -1,9 +1,9 @@
-import { avatar, pixelIcon } from './avatar.js?v=7';
-import { PARTS, partsFor, CATCH_RADIUS as radius, randomAnswers, GIFTS } from './game.js?v=7';
-import { CAST } from './cast.js?v=7';
-import * as cloud from './cloud.js?v=7';
-import { FIELDS, loreOf, nameOf } from './community.js?v=7';
-import * as store from './store.js?v=7';
+import { avatar, pixelIcon } from './avatar.js?v=8';
+import { PARTS, partsFor, CATCH_RADIUS as radius, randomAnswers, GIFTS } from './game.js?v=8';
+import { CAST } from './cast.js?v=8';
+import * as cloud from './cloud.js?v=8';
+import { FIELDS, loreOf, nameOf } from './community.js?v=8';
+import * as store from './store.js?v=8';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let state, map, me, pos, watch, manual = false, openWild = null, markers = [], timer;
@@ -89,9 +89,9 @@ function setPos(p) {
     const fresh = store.spawn(p); if (fresh) state = fresh;
     if (first || fresh) render();
   } catch (x) { toast(x.message); }
-  state.wild.forEach((c, i) => markers[i]?.getElement()?.classList.toggle('near', dist(c) <= radius));
+  state.wild.forEach((c, i) => markers[i]?.getElement()?.classList.toggle('near', inReach(c)));
   if (!$('nearby').hidden) nearby();
-  if (openWild) openWild = state.wild.find(c => c.id === openWild.id) || openWild;
+  if (openWild) openWild = meet(openWild);
   refreshOpen();
 }
 function startGps() {
@@ -110,14 +110,22 @@ function startGps() {
 }
 const LABEL = { kviz: 'Kvíz', talk: 'Rozhovor', fetch: 'Dárek', tap: 'Postřeh' };
 const cooling = c => Math.ceil(((c.cool || 0) - Date.now()) / 1000);
-const ready = c => dist(c) <= radius && cooling(c) <= 0;
+const inReach = c => c.met || dist(c) <= radius;
+const ready = c => inReach(c) && cooling(c) <= 0;
 const distText = c => {
   const d = dist(c);
   if (!pos) return 'Nejdřív potřebuju tvou polohu.';
-  if (d > radius) return `Vzdálenost ${Math.round(d)} m, quest začne do ${radius} m.`;
-  return cooling(c) > 0 ? `Zkus to znovu za ${cooling(c)} s.` : 'Jsi dost blízko!';
+  if (!inReach(c)) return `Vzdálenost ${Math.round(d)} m, quest začne do ${radius} m.`;
+  return cooling(c) > 0 ? `Zkus to znovu za ${cooling(c)} s.` : c.met ? 'Už se znáte. Quest dokončíš i cestou, nemusíš čekat na místě.' : 'Jsi dost blízko!';
 };
+// Kdo je otevřený a v dosahu, ten počká, i když hráč jde dál.
+function meet(c) {
+  const s = pos && !c.caught && !c.met && store.meet(c.id, pos);
+  if (s) state = s;
+  return state.wild.find(x => x.id === c.id) || c;
+}
 function detail(c) {
+  if (!c.caught) c = meet(c);
   const wild = !c.caught, q = wild && store.questOf(c), n = c.steps?.length || 1;
   show(`${avatar(c.answers)}<div><h2>${esc(c.name)}</h2><span class="rar" data-r="${c.rarity}">${c.rarity} · ${c.xp} XP</span></div><p>${esc(c.lore)}</p>${wild ? `<p><b>Quest${n > 1 ? ` ${c.step + 1}/${n}` : ''}:</b> ${LABEL[q]}</p><p><b id="dist">${distText(c)}</b></p>` : ''}${Number.isFinite(c.lat) ? '<button id="where">Ukázat na mapě</button>' : ''}<div class="row"><button id="close">Zavřít</button>${wild ? `<button id="quest" class="primary" ${ready(c) ? '' : 'disabled'}>Splnit quest</button>` : '<button id="drop" class="danger">Pustit</button>'}</div>`);
   if (wild) openWild = c;
@@ -162,7 +170,7 @@ function tapGame(c) {
 }
 function lose(c, why) {
   state = store.fail(c.id); render();
-  show(`${avatar(c.answers)}<h2>Nevyšlo to</h2><p>${why} ${esc(c.name)} ti dá další šanci za minutu. </p><button id="ok" class="primary">Zkusím to znovu</button>`);
+  show(`${avatar(c.answers)}<h2>Nevyšlo to</h2><p>${why} ${esc(c.name)} ti dá další šanci za minutu.</p><button id="ok" class="primary">Zkusím to znovu</button>`);
   on('#ok', () => detail(state.wild.find(x => x.id === c.id) || c));
 }
 function win(c) {
