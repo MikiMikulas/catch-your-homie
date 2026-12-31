@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const mem = new Map();
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) } });
+const store = await import('../store.js');
+const { QUESTIONS, distance, randomInt } = await import('../game.js');
+const answers = Object.fromEntries(QUESTIONS.map(q => [q.id, Object.keys(q.o)[0]])), here = { lat: 50.0755, lng: 14.4378 };
+test('náhoda drží meze', () => { for (let i = 0; i < 2000; i++) { const n = randomInt(80, 221); assert.ok(n >= 80 && n < 221); assert.ok(randomInt(3) < 3); } });
+test('profil, tvorba, chycení, oddělení hráčů, smazání', () => {
+  assert.equal(store.state(), null);
+  assert.throws(() => store.enter('x')); assert.throws(() => store.create(here, answers));
+  store.enter('Anna'); assert.throws(() => store.create({}, answers)); assert.throws(() => store.create(here, { ...answers, hat: 'constructor' }));
+  const { id, state } = store.create(here, answers), c = state.wild[0], d = distance(here, c);
+  assert.ok(d > 79 && d < 221); assert.throws(() => store.capture(id, here), /daleko/);
+  const r = store.capture(id, c); assert.ok(r.newBadges.some(b => b.id === 'first')); assert.equal(r.state.caught[0].lat, undefined);
+  store.enter('Bára'); assert.equal(store.state().caught.length, 0); assert.throws(() => store.capture(id, c));
+  store.enter('anna'); assert.equal(store.state().caught.length, 1);
+  for (let i = 0; i < 15; i++) store.create(here, answers); assert.throws(() => store.create(here, answers), /útěku/);
+  store.wipe(); assert.equal(store.state(), null); assert.deepEqual(store.players(), ['Bára']);
+});

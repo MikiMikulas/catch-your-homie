@@ -1,0 +1,127 @@
+import { avatar, pixelIcon } from './avatar.js';
+import { QUESTIONS as questions, CATCH_RADIUS as radius } from './game.js';
+import * as store from './store.js';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let state, map, me, pos, watch, manual = false, openWild = null, markers = [], timer;
+const dialog = $('dialog');
+
+const toastEl = $('toast');
+// Otevřený dialog překrývá zbytek stránky, takže hláška musí být uvnitř něj.
+function toast(t) { (dialog.open ? dialog : document.body).append(toastEl); toastEl.textContent = t; clearTimeout(timer); timer = setTimeout(() => toastEl.textContent = '', 4000); }
+const act = fn => async e => { const b = e?.currentTarget; if (b?.disabled) return; if (b) b.disabled = true; try { await fn(e); } catch (x) { toast(x.message); } finally { if (b) b.disabled = false; } };
+function show(html) { openWild = null; dialog.innerHTML = `<div class="sheet">${html}</div>`; if (!dialog.open) dialog.showModal(); }
+const on = (sel, fn) => dialog.querySelector(sel)?.addEventListener('click', fn);
+const dist = c => pos && !c.caught ? map.distance([pos.lat, pos.lng], [c.lat, c.lng]) : Infinity;
+
+function render() {
+  $('who').textContent = state.user; $('level').textContent = `Úroveň ${state.level} · ${state.xp} XP`;
+  const lo = 25 * (state.level - 1) ** 2, hi = 25 * state.level ** 2;
+  $('xp').style.width = `${(state.xp - lo) / (hi - lo) * 100}%`;
+  $('collection').innerHTML = `<h2>Sbírka (${state.caught.length})</h2>` + (state.caught.length ? `<div class="grid">${state.caught.map(c => `<button class="card" data-id="${c.id}">${avatar(c.answers)}<b>${esc(c.name)}</b><span class="rar" data-r="${c.rarity}">${c.rarity}</span></button>`).join('')}</div>` : '<p>Zatím prázdno. Vymysli si postavu a dojdi si pro ni.</p>');
+  $('collection').querySelectorAll('[data-id]').forEach(b => b.onclick = () => detail(state.caught.find(c => c.id == b.dataset.id)));
+  $('badges').innerHTML = `<h2>Odznaky (${state.badges.filter(b => b.earned).length}/${state.badges.length})</h2><div class="grid">${state.badges.map(b => `<div class="badge ${b.earned ? '' : 'locked'}"><i>${pixelIcon(b.icon)}</i><b>${b.name}</b><small>${b.earned ? 'Získáno' : b.desc}</small></div>`).join('')}</div><div class="account"><button id="logout">Změnit hráče</button><button id="wipe" class="danger">Smazat hráče</button></div>`;
+  $('logout').onclick = act(async () => { store.leave(); location.reload(); });
+  $('wipe').onclick = () => {
+    show('<h2>Smazat hráče?</h2><p>Zmizí i všechny postavy a odznaky. Nejde to vrátit.</p><div class="row"><button id="no">Nechat</button><button id="yes" class="danger">Smazat</button></div>');
+    on('#no', () => dialog.close()); on('#yes', act(async () => { store.wipe(); location.reload(); }));
+  };
+  pins();
+}
+function pins() {
+  markers.forEach(m => m.remove());
+  markers = state.wild.map(c => L.marker([c.lat, c.lng], { title: c.name, alt: c.name, icon: L.divIcon({ className: `pin${dist(c) <= radius ? ' near' : ''}`, html: avatar(c.answers), iconSize: [54, 54] }) }).addTo(map).on('click', () => detail(c)));
+}
+function setPos(p) {
+  const first = !pos; pos = p;
+  if (!me) me = L.marker([p.lat, p.lng], { interactive: false, alt: 'Ty', icon: L.divIcon({ className: 'me', iconSize: [20, 20] }) }).addTo(map);
+  me.setLatLng([p.lat, p.lng]);
+  if (first) map.setView([p.lat, p.lng], 17);
+  markers.forEach((m, i) => m.getElement()?.classList.toggle('near', dist(state.wild[i]) <= radius));
+  $('center').hidden = false;
+  // Otevřená karta se při chůzi průběžně aktualizuje.
+  if (openWild && dialog.open) {
+    dialog.querySelector('#dist').textContent = distText(openWild);
+    const b = dialog.querySelector('#catch'); if (!b.dataset.busy) b.disabled = dist(openWild) > radius;
+  }
+}
+function startGps() {
+  const fallback = e => {
+    if (pos) { if (!manual) $('gps').textContent = 'GPS se na chvíli ztratila…'; return; }
+    manual = true; $('gps').textContent = `${e?.code === 1 ? 'Poloha je zakázaná, povol ji v nastavení prohlížeče.' : 'GPS není dostupná.'} Nebo klepni do mapy, kde jsi.`;
+  };
+  if (!navigator.geolocation || !isSecureContext) return fallback();
+  $('gps').textContent = 'Hledám GPS…';
+  watch = navigator.geolocation.watchPosition(p => {
+    const jump = manual && pos; manual = false;
+    $('gps').textContent = p.coords.accuracy > 60 ? `Slabý signál GPS, přesnost ${Math.round(p.coords.accuracy)} m.` : '';
+    setPos({ lat: p.coords.latitude, lng: p.coords.longitude });
+    if (jump) map.setView([pos.lat, pos.lng], 17);
+  }, fallback, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+}
+const distText = c => { const d = dist(c); return d <= radius ? 'Jsi dost blízko!' : pos ? `Vzdálenost ${Math.round(d)} m, chytit jde do ${radius} m.` : 'Nejdřív potřebuju tvou polohu.'; };
+function detail(c, fresh = false) {
+  const d = dist(c);
+  show(`${avatar(c.answers)}<div>${fresh ? '<b>Právě ti utekl!</b>' : ''}<h2>${esc(c.name)}</h2><span class="rar" data-r="${c.rarity}">${c.rarity} · ${c.xp} XP</span></div><p><b>Schopnost:</b> ${esc(c.power)}</p><p>${esc(c.lore)}</p>${c.caught ? '' : `<p><b id="dist">${distText(c)}</b></p>`}<div class="row"><button id="close">Zavřít</button><button id="drop" class="danger">Pustit</button>${c.caught ? '' : `<button id="catch" class="primary" ${d <= radius ? '' : 'disabled'}>Chytit!</button>`}</div>`);
+  if (!c.caught) openWild = c;
+  on('#close', () => dialog.close());
+  on('#drop', () => {
+    show(`<h2>Pustit postavu?</h2><p>${esc(c.name)} zmizí navždy.</p><div class="row"><button id="no">Nechat</button><button id="yes" class="danger">Pustit</button></div>`);
+    on('#no', () => detail(c)); on('#yes', act(async () => { state = store.drop(c.id); dialog.close(); render(); }));
+  });
+  on('#catch', act(async e => {
+    e.currentTarget.dataset.busy = '1';
+    const r = store.capture(c.id, pos); state = r.state; render();
+    show(`${avatar(c.answers)}<h2>Chyceno! +${c.xp} XP</h2><p>${esc(c.name)} je ve tvé sbírce.</p>${r.newBadges.map(b => `<div class="badge"><i>${pixelIcon(b.icon)}</i><b>Nový odznak: ${b.name}</b></div>`).join('')}<button id="ok" class="primary">Paráda</button>`);
+    on('#ok', () => dialog.close());
+  }));
+}
+function create() {
+  if (!pos) return toast('Nejdřív potřebuju tvou polohu. Povol GPS nebo klepni do mapy.');
+  const a = {};
+  const step = i => {
+    const q = questions[i];
+    show(`<div><small>${i + 1} z ${questions.length}</small><h2>${q.q}</h2></div><div class="opts">${Object.entries(q.o).map(([k, v]) => `<button data-k="${k}">${avatar({ ...a, [q.id]: k })}${v}</button>`).join('')}</div><div class="row"><button id="back">${i ? 'Zpět' : 'Zrušit'}</button></div>`);
+    on('#back', () => { delete a[q.id]; if (i) { delete a[questions[i - 1].id]; step(i - 1); } else dialog.close(); });
+    dialog.querySelectorAll('[data-k]').forEach(b => b.onclick = act(async () => {
+      a[q.id] = b.dataset.k;
+      if (i + 1 < questions.length) return step(i + 1);
+      const r = store.create(pos, a);
+      state = r.state; tab('map'); render();
+      const c = state.wild.find(x => x.id === r.id);
+      map.fitBounds([[pos.lat, pos.lng], [c.lat, c.lng]], { padding: [70, 70], maxZoom: 17 });
+      detail(c, true);
+    }));
+  };
+  step(0);
+}
+function tab(t) {
+  for (const p of ['collection', 'badges']) $(p).hidden = p !== t;
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+}
+function enter() {
+  navigator.storage?.persist?.().catch(() => {}); // ať prohlížeč sbírku sám nesmaže
+  $('auth').hidden = true; $('game').hidden = false;
+  map = L.map('map', { minZoom: 2 }).setView([50.0755, 14.4378], 14);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, tileSize: 512, zoomOffset: -1, attribution: '© OpenStreetMap' }).addTo(map);
+  map.on('click', e => { if (manual) { const p = e.latlng.wrap(); setPos({ lat: p.lat, lng: p.lng }); $('gps').textContent = 'Poloha nastavená ručně. Klepnutím se posuneš.'; } });
+  render(); startGps();
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = pixelIcon(e.dataset.icon));
+$('center').onclick = () => map.setView([pos.lat, pos.lng], 17);
+$('create').onclick = create;
+$('authForm').onsubmit = e => {
+  e.preventDefault(); $('authError').textContent = '';
+  try { state = store.enter($('name').value.trim()); } catch (x) { $('authError').textContent = x.message; return; }
+  enter();
+};
+$('players').innerHTML = store.players().map(p => `<button type="button">${esc(p)}</button>`).join('');
+$('players').querySelectorAll('button').forEach(b => b.onclick = () => { state = store.enter(b.textContent); enter(); });
+$('hero').innerHTML = [
+  { species: 'kocour', hat: 'cylindr', outfit: 'oblek', color: 'modra', item: 'ryba', mood: 'drsne' },
+  { species: 'houba', hat: 'nic', outfit: 'svetr', color: 'zelena', item: 'kafe', mood: 'vesele' },
+  { species: 'robot', hat: 'koruna', outfit: 'plast', color: 'fialova', item: 'rohlik', mood: 'vydesene' }
+].map(avatar).join('');
+state = store.state();
+if (state) enter(); else $('auth').hidden = false;
