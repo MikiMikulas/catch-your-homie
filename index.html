@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="cs"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; connect-src 'self' https://zdkhbdeouaambgzyjugm.supabase.co; img-src 'self' data: https://tile.openstreetmap.org; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="Najdi vymyšlené pixelové smolaře ve svém okolí, splň jejich quest a naplň album.">
 <title>Catch Your Homie</title>
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#1d2433">
 <link rel="apple-touch-icon" href="./icon-180.png"><meta name="apple-mobile-web-app-title" content="Homie">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚏</text></svg>">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin>
-<link rel="stylesheet" href="./style.css?v=5"></head>
+<link rel="stylesheet" href="./style.css?v=7"></head>
 <body>
 <section id="auth" hidden><form id="authForm">
   <div id="hero"></div><h1>Catch Your Homie</h1>
@@ -17,7 +17,8 @@
   <label>Přezdívka<input id="name" autocomplete="nickname" autocapitalize="none" required minlength="3" maxlength="20"></label>
   <p id="authError" class="error" role="alert"></p>
   <button class="primary">Založit hráče a hrát</button>
-  <small>Heslo není potřeba. Hráč i sbírka se ukládají jen v tomhle zařízení.</small>
+  <small>Heslo není potřeba.</small>
+  <button type="button" id="haveAccount" hidden>Už mám účet</button>
   <div id="players"></div>
 </form></section>
 <main id="game" hidden>
@@ -33,5 +34,5 @@
 </main>
 <dialog id="dialog"></dialog><div id="toast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin></script>
-<script type="module" src="./app.js?v=5"></script>
+<script type="module" src="./app.js?v=7"></script>
 </body></html>

@@ -13,7 +13,7 @@ const HAIR = {
   vousac: [...SHORT, [7, 13, 1, 3], [16, 13, 1, 3], [8, 15, 8, 2]], culik: [...SHORT, [17, 7, 2, 2], [18, 9, 2, 6]]
 };
 const human = a => [[7, 8, 10, 8, skinOf(a)], ...(HAIR[a.hair] || []).map(r => [...r, HAIR_COLOR[a.hairColor] || '#6f4527'])];
-const skinOf = a => HUMAN_SKIN[a.skin] || TINT[a.tint] || SKIN[a.species] || '#d5dae2';
+const skinOf = a => a.species === 'clovek' ? HUMAN_SKIN[a.skin] || HUMAN_SKIN.s1 : TINT[a.tint] || SKIN[a.species] || '#d5dae2';
 const shade = (hex, f = 0.75) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f)).toString(16).padStart(2, '0')).join('');
 // Každý obdélník: [x, y, šířka, výška, barva]; b je barva postavy, d její tmavší odstín
 const HEAD = {

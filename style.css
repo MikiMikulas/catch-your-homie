@@ -61,3 +61,6 @@ nav{grid-template-columns:repeat(5,1fr);gap:6px;padding-inline:8px}nav span{font
 .answers{display:grid;gap:8px}.answers button{text-align:left}.say{font-size:19px}.player span br{display:block}.player>span{text-align:right}
 .track{position:relative;height:44px;background:#fff;border:3px solid var(--ink);overflow:hidden}.track i{position:absolute;top:0;bottom:0}.zone{width:20%;background:#7fd08f}.mark{width:6px;margin-left:-3px;background:var(--ink)}
 #tap{padding:18px;font-size:20px;user-select:none;-webkit-user-select:none}
+select{font:inherit;color:inherit;border:3px solid var(--ink);padding:9px;background:#fff;width:100%;text-overflow:ellipsis}select:focus-visible{outline:3px solid #2f6fdb;outline-offset:2px}
+.player.made{border:3px solid var(--ink);background:#fff;padding:8px 12px}#cloud,#made{display:grid;gap:10px}#cloud p{overflow-wrap:anywhere}
+.gifts{grid-template-columns:1fr 1fr}.gifts button{text-align:center}.gifts .icon{display:block;margin:0 auto 6px}
