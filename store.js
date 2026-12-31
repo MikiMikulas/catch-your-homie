@@ -1,5 +1,5 @@
 // Celá hra běží v prohlížeči: profily, postavy i poloha zůstávají jen v tomhle zařízení.
-import * as game from './game.js';
+import * as game from './game.js?v=3';
 const KEY = 'catch-your-homie:v1', MAX_WILD = 15;
 const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d?.profiles) return d; } catch {} return { active: null, profiles: {} }; };
 const save = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { throw new Error('Prohlížeč nedovolil uložit hru. Nemáš zapnuté anonymní okno?'); } };
@@ -7,15 +7,15 @@ const point = p => { if (!Number.isFinite(p?.lat) || !Number.isFinite(p?.lng)) t
 function current(d) { const p = d.active && Object.hasOwn(d.profiles, d.active) && d.profiles[d.active]; if (!p) throw new Error('Nejdřív si vyber hráče.'); return p; }
 function view(p) {
   const all = [...p.characters].reverse(), caught = all.filter(c => c.caught), xp = caught.reduce((s, c) => s + c.xp, 0);
-  return { user: p.name, xp, level: 1 + Math.floor(Math.sqrt(xp / 25)), wild: all.filter(c => !c.caught), caught,
+  return { user: p.name, created: p.created, xp, level: 1 + Math.floor(Math.sqrt(xp / 25)), wild: all.filter(c => !c.caught), caught,
     badges: game.BADGES.map(({ ok, ...b }) => ({ ...b, earned: ok(caught) })) };
 }
 export const state = () => { const d = load(); return d.active && Object.hasOwn(d.profiles, d.active) ? view(d.profiles[d.active]) : null; };
-export const players = () => Object.values(load().profiles).map(p => p.name);
+export const players = () => Object.values(load().profiles).map(p => { const { user, level, caught } = view(p); return { name: user, level, caught: caught.length }; });
 export function enter(name) {
   if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(name)) throw new Error('Přezdívka: 3–20 písmen, číslic, _ nebo -.');
   const d = load(), id = 'p:' + name.toLocaleLowerCase('cs');
-  if (!Object.hasOwn(d.profiles, id)) d.profiles[id] = { name, nextId: 1, characters: [] };
+  if (!Object.hasOwn(d.profiles, id)) d.profiles[id] = { name, created: Date.now(), nextId: 1, characters: [] };
   d.active = id; save(d); return view(d.profiles[id]);
 }
 export function leave() { const d = load(); d.active = null; save(d); }

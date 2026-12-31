@@ -1,6 +1,6 @@
-import { avatar, pixelIcon } from './avatar.js';
-import { PARTS, NAME_MAX, LORE_MAX, CATCH_RADIUS as radius, randomAnswers, randomName, randomLore } from './game.js';
-import * as store from './store.js';
+import { avatar, pixelIcon } from './avatar.js?v=3';
+import { PARTS, NAME_MAX, LORE_MAX, CATCH_RADIUS as radius, randomAnswers, randomName, randomLore } from './game.js?v=3';
+import * as store from './store.js?v=3';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let state, map, me, pos, watch, manual = false, openWild = null, markers = [], timer;
@@ -20,13 +20,34 @@ function render() {
   $('xp').style.width = `${(state.xp - lo) / (hi - lo) * 100}%`;
   $('collection').innerHTML = `<h2>Sbírka (${state.caught.length})</h2>` + (state.caught.length ? `<div class="grid">${state.caught.map(c => `<button class="card" data-id="${c.id}">${avatar(c.answers)}<b>${esc(c.name)}</b><span class="rar" data-r="${c.rarity}">${c.rarity}</span></button>`).join('')}</div>` : '<p>Zatím prázdno. Vymysli si postavu a dojdi si pro ni.</p>');
   $('collection').querySelectorAll('[data-id]').forEach(b => b.onclick = () => detail(state.caught.find(c => c.id == b.dataset.id)));
-  $('badges').innerHTML = `<h2>Odznaky (${state.badges.filter(b => b.earned).length}/${state.badges.length})</h2><div class="grid">${state.badges.map(b => `<div class="badge ${b.earned ? '' : 'locked'}"><i>${pixelIcon(b.icon)}</i><b>${b.name}</b><small>${b.earned ? 'Získáno' : b.desc}</small></div>`).join('')}</div><div class="account"><button id="logout">Změnit hráče</button><button id="wipe" class="danger">Smazat hráče</button></div>`;
-  $('logout').onclick = act(async () => { store.leave(); location.reload(); });
+  $('badges').innerHTML = `<h2>Odznaky (${state.badges.filter(b => b.earned).length}/${state.badges.length})</h2><div class="grid">${state.badges.map(b => `<div class="badge ${b.earned ? '' : 'locked'}"><i>${pixelIcon(b.icon)}</i><b>${b.name}</b><small>${b.earned ? 'Získáno' : b.desc}</small></div>`).join('')}</div>`;
+  profile();
+  pins();
+}
+const RARITY = ['běžný', 'vzácný', 'epický', 'legendární'];
+const playerList = () => store.players().map(p => `<button type="button" class="player" data-player="${esc(p.name)}"><b>${esc(p.name)}</b><span>Úroveň ${p.level} · ${p.caught} chyceno</span></button>`).join('');
+function profile() {
+  const { caught, wild, badges } = state, best = [...caught].sort((a, b) => b.xp - a.xp)[0];
+  const next = 25 * state.level ** 2 - state.xp, species = PARTS.find(p => p.id === 'species').o;
+  const stats = [[state.level, 'Úroveň'], [state.xp, 'XP celkem'], [caught.length, 'Chyceno'], [wild.length, 'Na útěku'], [`${badges.filter(b => b.earned).length}/${badges.length}`, 'Odznaky'], [`${new Set(caught.map(c => c.answers.species)).size}/${Object.keys(species).length}`, 'Druhy']];
+  const others = store.players().length > 1;
+  $('profile').innerHTML = `<h2>${esc(state.user)}</h2><p>${state.created ? `Hraje od ${new Date(state.created).toLocaleDateString('cs-CZ')}. ` : ''}Do další úrovně chybí ${next} XP.</p>
+    <div class="stats">${stats.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+    <h3>Úlovky podle vzácnosti</h3><div class="rarities">${RARITY.map(r => `<span class="rar" data-r="${r}">${r}: ${caught.filter(c => c.rarity === r).length}</span>`).join('')}</div>
+    <h3>Nejcennější úlovek</h3>${best ? `<button class="player" id="best">${avatar(best.answers)}<b>${esc(best.name)}</b><span class="rar" data-r="${best.rarity}">${best.rarity}</span></button>` : '<p>Zatím žádný. Vymysli si postavu a dojdi si pro ni.</p>'}
+    <h3>Hráči v tomhle zařízení</h3><div class="players">${playerList()}</div>${others ? '<small>Klepnutím hráče přepneš.</small>' : ''}
+    <div class="account"><button id="logout">Nový hráč</button><button id="wipe" class="danger">Smazat hráče</button></div>
+    <small>Hráč i sbírka se ukládají jen v tomhle zařízení.</small>`;
+  if (best) $('best').onclick = () => detail(best);
+  $('profile').querySelectorAll('[data-player]').forEach(b => {
+    if (b.dataset.player === state.user) { b.classList.add('on'); b.setAttribute('aria-current', 'true'); }
+    b.onclick = act(() => { if (b.dataset.player !== state.user) { store.enter(b.dataset.player); location.reload(); } });
+  });
+  $('logout').onclick = act(() => { store.leave(); location.reload(); });
   $('wipe').onclick = () => {
     show('<h2>Smazat hráče?</h2><p>Zmizí i všechny postavy a odznaky. Nejde to vrátit.</p><div class="row"><button id="no">Nechat</button><button id="yes" class="danger">Smazat</button></div>');
     on('#no', () => dialog.close()); on('#yes', act(async () => { store.wipe(); location.reload(); }));
   };
-  pins();
 }
 function pins() {
   markers.forEach(m => m.remove());
@@ -118,7 +139,7 @@ function create() {
   library();
 }
 function tab(t) {
-  for (const p of ['collection', 'badges']) $(p).hidden = p !== t;
+  for (const p of ['collection', 'badges', 'profile']) $(p).hidden = p !== t;
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
 }
 function enter() {
@@ -138,8 +159,8 @@ $('authForm').onsubmit = e => {
   try { state = store.enter($('name').value.trim()); } catch (x) { $('authError').textContent = x.message; return; }
   enter();
 };
-$('players').innerHTML = store.players().map(p => `<button type="button">${esc(p)}</button>`).join('');
-$('players').querySelectorAll('button').forEach(b => b.onclick = () => { state = store.enter(b.textContent); enter(); });
+if (store.players().length) $('players').innerHTML = `<h2>Pokračovat jako</h2>${playerList()}`;
+$('players').querySelectorAll('[data-player]').forEach(b => b.onclick = () => { state = store.enter(b.dataset.player); enter(); });
 $('hero').innerHTML = [
   { species: 'kocour', hat: 'cylindr', outfit: 'oblek', color: 'modra', item: 'ryba', mood: 'drsne' },
   { species: 'houba', hat: 'nic', outfit: 'svetr', color: 'zelena', item: 'kafe', mood: 'vesele' },

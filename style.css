@@ -47,3 +47,10 @@ button{touch-action:manipulation}body{overscroll-behavior:none}
 .parts button{padding:6px 2px;font-size:12px;overflow-wrap:anywhere}.parts svg{display:block;width:100%;height:66px;margin-bottom:3px}
 textarea{font:inherit;color:inherit;border:3px solid var(--ink);padding:10px;background:#fff;width:100%;resize:vertical}textarea:focus-visible{outline:3px solid #2f6fdb;outline-offset:2px}
 .sheet p{overflow-wrap:anywhere}.sheet h2{overflow-wrap:anywhere}.row button{padding-inline:8px}
+/* Profil */
+nav{grid-template-columns:repeat(5,1fr);gap:6px;padding-inline:8px}nav span{font-size:10.5px}
+#profile{display:grid;gap:12px;align-content:start}#profile .account{margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats div{background:#fff;border:3px solid var(--ink);padding:10px 4px;text-align:center}
+.stats b{display:block;font-size:22px;line-height:1.2}.stats span{font-size:12px}
+.rarities{display:flex;flex-wrap:wrap;gap:6px}.players,#players{display:grid;gap:8px}
+.player{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}.player b{overflow-wrap:anywhere;flex:1}.player>span{font-size:13px;font-weight:400}.player svg{width:44px;height:56px;flex:none}.player.on{background:#cfe3ff}

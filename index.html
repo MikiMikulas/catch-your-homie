@@ -8,16 +8,17 @@
 <link rel="apple-touch-icon" href="./icon-180.png"><meta name="apple-mobile-web-app-title" content="Homie">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚏</text></svg>">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin>
-<link rel="stylesheet" href="./style.css"></head>
+<link rel="stylesheet" href="./style.css?v=3"></head>
 <body>
 <section id="auth" hidden><form id="authForm">
   <div id="hero"></div><h1>Catch Your Homie</h1>
   <p>Nudíš se na zastávce? Vymysli si postavu, nech ji utéct a dojdi si pro ni.</p>
+  <h2>Nový hráč</h2>
   <label>Přezdívka<input id="name" autocomplete="nickname" autocapitalize="none" required minlength="3" maxlength="20"></label>
   <p id="authError" class="error" role="alert"></p>
-  <button class="primary">Hrát</button>
-  <div id="players" class="row"></div>
-  <small>Postup se ukládá jen v tomhle zařízení.</small>
+  <button class="primary">Založit hráče a hrát</button>
+  <small>Heslo není potřeba. Hráč i sbírka se ukládají jen v tomhle zařízení.</small>
+  <div id="players"></div>
 </form></section>
 <main id="game" hidden>
   <header><div><b id="who"></b><span id="level"></span></div><div class="bar"><i id="xp"></i></div></header>
@@ -26,9 +27,10 @@
   <p id="gps" role="status"></p>
   <section id="collection" class="page" hidden></section>
   <section id="badges" class="page" hidden></section>
-  <nav><button data-tab="map" class="on"><i data-icon="🗺️"></i><span>Mapa</span></button><button id="create" class="primary">＋<span>Vymyslet</span></button><button data-tab="collection"><i data-icon="🎒"></i><span>Sbírka</span></button><button data-tab="badges"><i data-icon="🏅"></i><span>Odznaky</span></button></nav>
+  <section id="profile" class="page" hidden></section>
+  <nav><button data-tab="map" class="on"><i data-icon="🗺️"></i><span>Mapa</span></button><button id="create" class="primary">＋<span>Vymyslet</span></button><button data-tab="collection"><i data-icon="🎒"></i><span>Sbírka</span></button><button data-tab="badges"><i data-icon="🏅"></i><span>Odznaky</span></button><button data-tab="profile"><i data-icon="👤"></i><span>Profil</span></button></nav>
 </main>
 <dialog id="dialog"></dialog><div id="toast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin></script>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=3"></script>
 </body></html>

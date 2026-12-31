@@ -16,7 +16,7 @@ test('profil, tvorba, chycení, oddělení hráčů, smazání', () => {
   store.enter('Bára'); assert.equal(store.state().caught.length, 0); assert.throws(() => store.capture(id, c));
   store.enter('anna'); assert.equal(store.state().caught.length, 1);
   for (let i = 0; i < 15; i++) store.create(here, answers); assert.throws(() => store.create(here, answers), /útěku/);
-  store.wipe(); assert.equal(store.state(), null); assert.deepEqual(store.players(), ['Bára']);
+  store.wipe(); assert.equal(store.state(), null); assert.deepEqual(store.players(), [{ name: 'Bára', level: 1, caught: 0 }]);
 });
 test('vlastní jméno a lore', () => {
   store.enter('Cyril');
