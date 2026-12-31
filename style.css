@@ -40,3 +40,10 @@ nav button{padding:6px 0;overflow:hidden}nav span{font-size:11px;letter-spacing:
 #auth h1{font-size:34px}
 #center{position:absolute;z-index:1;right:12px;bottom:calc(112px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;font-size:24px}
 button{touch-action:manipulation}body{overscroll-behavior:none}
+/* Tvůrce postav */
+#preview{background:#cfe3ff;border:3px solid var(--ink);padding:8px}#preview svg{display:block;width:100%;height:150px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.tabs button{flex:none;padding:7px 10px;font-size:14px}.tabs .on,.parts .on{background:var(--sun)}
+.sheet{grid-template-columns:minmax(0,1fr)}.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:6px;height:min(270px,36dvh);overflow-y:auto}
+.parts button{padding:6px 2px;font-size:12px;overflow-wrap:anywhere}.parts svg{display:block;width:100%;height:66px;margin-bottom:3px}
+textarea{font:inherit;color:inherit;border:3px solid var(--ink);padding:10px;background:#fff;width:100%;resize:vertical}textarea:focus-visible{outline:3px solid #2f6fdb;outline-offset:2px}
+.sheet p{overflow-wrap:anywhere}.sheet h2{overflow-wrap:anywhere}.row button{padding-inline:8px}

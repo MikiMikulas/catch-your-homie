@@ -1,6 +1,6 @@
 # Catch Your Homie
 
-Pixelová GPS hra do mobilu. Na zastávce si vymyslíš postavu (kocour, robot, duch, ufon nebo houbák), dostane náhodné lore, uteče ti a ty si pro ni musíš dojít.
+Pixelová GPS hra do mobilu. Na zastávce si vymyslíš postavu z knihovny pixelových dílů (12 druhů od kocoura po kaktus), napíšeš jí lore nebo ho necháš vylosovat, uteče ti a ty si pro ni musíš dojít.
 
 **Hrát:** https://mikimikulas.github.io/catch-your-homie/
 

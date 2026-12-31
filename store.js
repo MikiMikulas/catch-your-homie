@@ -20,12 +20,12 @@ export function enter(name) {
 }
 export function leave() { const d = load(); d.active = null; save(d); }
 export function wipe() { const d = load(); delete d.profiles[d.active]; d.active = null; save(d); }
-export function create(here, answers) {
+export function create(here, answers, text) {
   const d = load(), p = current(d); here = point(here);
-  if (!game.validAnswers(answers)) throw new Error('Odpověz na všechny otázky.');
+  if (!game.validAnswers(answers)) throw new Error('Postavě chybí nějaký díl.');
   if (p.characters.filter(c => !c.caught).length >= MAX_WILD) throw new Error(`Na útěku už je ${MAX_WILD} postav. Nejdřív nějakou chyť.`);
   const id = p.nextId++;
-  p.characters.push({ id, answers: { ...answers }, ...game.createCharacter(answers), ...game.escapeFrom(here), caught: null });
+  p.characters.push({ id, answers: { ...answers }, ...game.createCharacter(answers, text), ...game.escapeFrom(here), caught: null });
   save(d); return { id, state: view(p) };
 }
 export function drop(id) { const d = load(), p = current(d); p.characters = p.characters.filter(c => c.id !== id); save(d); return view(p); }

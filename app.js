@@ -1,5 +1,5 @@
 import { avatar, pixelIcon } from './avatar.js';
-import { QUESTIONS as questions, CATCH_RADIUS as radius } from './game.js';
+import { PARTS, NAME_MAX, LORE_MAX, CATCH_RADIUS as radius, randomAnswers, randomName, randomLore } from './game.js';
 import * as store from './store.js';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -78,22 +78,44 @@ function detail(c, fresh = false) {
 }
 function create() {
   if (!pos) return toast('Nejdřív potřebuju tvou polohu. Povol GPS nebo klepni do mapy.');
-  const a = {};
-  const step = i => {
-    const q = questions[i];
-    show(`<div><small>${i + 1} z ${questions.length}</small><h2>${q.q}</h2></div><div class="opts">${Object.entries(q.o).map(([k, v]) => `<button data-k="${k}">${avatar({ ...a, [q.id]: k })}${v}</button>`).join('')}</div><div class="row"><button id="back">${i ? 'Zpět' : 'Zrušit'}</button></div>`);
-    on('#back', () => { delete a[q.id]; if (i) { delete a[questions[i - 1].id]; step(i - 1); } else dialog.close(); });
-    dialog.querySelectorAll('[data-k]').forEach(b => b.onclick = act(async () => {
-      a[q.id] = b.dataset.k;
-      if (i + 1 < questions.length) return step(i + 1);
-      const r = store.create(pos, a);
+  let a = randomAnswers(), part = PARTS[0];
+  const text = { name: randomName(), lore: '', ownLore: false };
+  const library = () => {
+    show(`<div id="preview"></div><div class="tabs" role="tablist">${PARTS.map(p => `<button role="tab" data-part="${p.id}">${p.name}</button>`).join('')}</div><div class="parts"></div><div class="row"><button id="cancel">Zrušit</button><button id="random">Náhodně</button><button id="next" class="primary">Dál</button></div>`);
+    dialog.scrollTop = 0;
+    const draw = () => {
+      dialog.querySelector('#preview').innerHTML = avatar(a);
+      dialog.querySelectorAll('[data-part]').forEach(b => { b.setAttribute('aria-selected', b.dataset.part === part.id); b.classList.toggle('on', b.dataset.part === part.id); });
+      const box = dialog.querySelector('.parts'), y = box.scrollTop;
+      box.innerHTML = Object.entries(part.o).map(([k, v]) => `<button data-k="${k}" aria-pressed="${a[part.id] === k}" class="${a[part.id] === k ? 'on' : ''}">${avatar({ ...a, [part.id]: k })}${v}</button>`).join('');
+      box.scrollTop = y;
+      box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { a = { ...a, [part.id]: b.dataset.k }; draw(); box.querySelector('.on')?.focus({ preventScroll: true }); });
+    };
+    dialog.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { part = PARTS.find(p => p.id === b.dataset.part); dialog.querySelector('.parts').scrollTop = 0; draw(); b.scrollIntoView({ inline: 'center', block: 'nearest' }); });
+    on('#cancel', () => dialog.close()); on('#random', () => { a = randomAnswers(); draw(); }); on('#next', story);
+    draw();
+  };
+  const story = () => {
+    if (!text.ownLore) text.lore = randomLore(a);
+    show(`<div id="preview">${avatar(a)}</div><label>Jméno<input id="cName" maxlength="${NAME_MAX}" autocomplete="off"></label><label>Lore<textarea id="cLore" rows="6" maxlength="${LORE_MAX}" placeholder="Odkud se vzal? Co umí? Čeho se bojí?"></textarea></label><small><span id="count"></span> · Přepiš si ho, jak chceš. Jen si vymýšlej, o skutečných lidech nepiš.</small><div class="row"><button id="back">Zpět</button><button id="dice">Vylosovat</button><button id="go" class="primary">Vypustit!</button></div>`);
+    dialog.scrollTop = 0;
+    const name = dialog.querySelector('#cName'), lore = dialog.querySelector('#cLore');
+    const fill = () => { name.value = text.name; lore.value = text.lore; count(); };
+    const count = () => dialog.querySelector('#count').textContent = `${lore.value.length}/${LORE_MAX}`;
+    name.oninput = () => text.name = name.value;
+    lore.oninput = () => { text.lore = lore.value; text.ownLore = !!lore.value.trim(); count(); };
+    fill();
+    on('#back', library);
+    on('#dice', () => { Object.assign(text, { name: randomName(), lore: randomLore(a), ownLore: false }); fill(); });
+    on('#go', act(() => {
+      const r = store.create(pos, a, text);
       state = r.state; tab('map'); render();
       const c = state.wild.find(x => x.id === r.id);
       map.fitBounds([[pos.lat, pos.lng], [c.lat, c.lng]], { padding: [70, 70], maxZoom: 17 });
       detail(c, true);
     }));
   };
-  step(0);
+  library();
 }
 function tab(t) {
   for (const p of ['collection', 'badges']) $(p).hidden = p !== t;
